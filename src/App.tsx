@@ -14,45 +14,47 @@ const blooms = [
 
 function Flower({ flower, index }: { flower: typeof blooms[number]; index: number }) {
   return (
-    <g transform={`translate(${flower.x} ${flower.y}) scale(${flower.size})`} className="flower-head" style={{ animationDelay: flower.delay }}>
-      {Array.from({ length: flower.petals }, (_, i) => (
-        <ellipse
-          key={i}
-          cx="0" cy="-27" rx={index % 3 === 2 ? 12 : 14} ry={index % 3 === 2 ? 29 : 32}
-          fill={flower.color} stroke="rgba(133,45,63,.12)" strokeWidth="1"
-          transform={`rotate(${(360 / flower.petals) * i})`}
-        />
-      ))}
-      {Array.from({ length: 6 }, (_, i) => (
-        <ellipse key={`inner-${i}`} cx="0" cy="-12" rx="10" ry="19" fill={flower.inner} opacity=".9" transform={`rotate(${i * 60 + 18})`} />
-      ))}
-      <circle r="11" fill={index % 3 === 2 ? "#d9a64e" : "#f4c3a8"} />
-      <circle r="4" fill="#fff0d7" opacity=".8" />
+    <g transform={`translate(${flower.x} ${flower.y}) scale(${flower.size})`}>
+      <g className="flower-head" style={{ animationDelay: flower.delay }}>
+        {Array.from({ length: flower.petals }, (_, i) => (
+          <ellipse key={i} cx="0" cy="-27" rx={index % 3 === 2 ? 12 : 14} ry={index % 3 === 2 ? 29 : 32}
+            fill={flower.color} stroke="rgba(133,45,63,.12)" strokeWidth="1"
+            transform={`rotate(${(360 / flower.petals) * i})`} />
+        ))}
+        {Array.from({ length: 6 }, (_, i) => (
+          <ellipse key={`inner-${i}`} cx="0" cy="-12" rx="10" ry="19" fill={flower.inner} opacity=".94"
+            transform={`rotate(${i * 60 + 18})`} />
+        ))}
+        <circle r="11" fill={index % 3 === 2 ? "#d9a64e" : "#f4c3a8"} />
+        <circle r="4" fill="#fff0d7" opacity=".8" />
+      </g>
     </g>
   );
 }
 
 function BouquetArt({ replay }: { replay: number }) {
   return (
-    <svg key={replay} className="bouquet-art" viewBox="0 0 650 650" role="img" aria-label="Açan pembe ve kırmızı çiçeklerden oluşan buket">
+    <svg key={replay} className="bouquet-art" viewBox="0 0 650 650" role="img" aria-label="Pembe ve kırmızı çiçeklerden oluşan açan bir buket">
       <defs>
         <linearGradient id="paper" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0" stopColor="#fff5ef" />
-          <stop offset="1" stopColor="#e9c9c9" />
+          <stop offset="0" stopColor="#fffaf5" /><stop offset="1" stopColor="#e9c9c9" />
         </linearGradient>
         <linearGradient id="ribbon" x1="0" x2="1">
-          <stop offset="0" stopColor="#9f2442" />
-          <stop offset=".5" stopColor="#d34b66" />
-          <stop offset="1" stopColor="#a92c4a" />
+          <stop offset="0" stopColor="#9f2442" /><stop offset=".5" stopColor="#d34b66" /><stop offset="1" stopColor="#a92c4a" />
         </linearGradient>
       </defs>
       <ellipse cx="325" cy="584" rx="175" ry="17" fill="#c99da5" opacity=".17" />
       <g className="stems">
-        {blooms.map((f, i) => <g key={i}>
-          <path d={`M325 480 Q${315 + (f.x - 325) * .28} 350 ${f.x} ${f.y + 18}`} fill="none" stroke="#527d5d" strokeWidth="7" strokeLinecap="round" />
-          <path d={`M${290 + i * 8} ${410 + (i % 3) * 9} q-50 -35 -58 -3 q28 31 58 3`} fill="#608766" />
-          <path d={`M${350 + i * 4} ${375 + (i % 4) * 13} q45 -36 58 -5 q-25 31 -58 5`} fill="#477453" />
-        </g>)}
+        {blooms.map((f, i) => {
+          const controlX = 315 + (f.x - 325) * .28;
+          const endY = f.y + 19;
+          const leafY = 365 + i * 9;
+          return <g key={i}>
+            <path d={`M325 480 Q${controlX} 350 ${f.x} ${endY}`} fill="none" stroke="#527d5d" strokeWidth="7" strokeLinecap="round" />
+            <path d={`M${controlX + (f.x - controlX) * .42} ${leafY} q-43 -35 -55 -4 q27 30 55 4`} fill="#608766" />
+            <path d={`M${controlX + (f.x - controlX) * .58} ${leafY - 32} q42 -34 55 -4 q-25 30 -55 4`} fill="#477453" />
+          </g>;
+        })}
       </g>
       <g className="wrapper">
         <path d="M174 330 Q325 390 476 330 L414 580 Q325 610 236 580 Z" fill="url(#paper)" stroke="#dfbfc2" strokeWidth="2" />
@@ -78,26 +80,25 @@ export default function App() {
   const [replay, setReplay] = useState(0);
   return (
     <main className="page-shell">
-      <div className="ambient ambient-one" />
-      <div className="ambient ambient-two" />
+      <div className="ambient ambient-one" /><div className="ambient ambient-two" />
       <section className="hero">
         <div className="hero-copy">
-          <span className="eyebrow"><span /> SADECE SENİN İÇİN</span>
-          <h1>Güzellikler<br /><em>hep çiçek açsın.</em></h1>
-          <p>Bu küçük buket, yüzünde kocaman bir gülümseme olsun diye hazırlandı.</p>
+          <span className="eyebrow"><span /> KÜÇÜK BİR SÜRPRİZ</span>
+          <h1>İyi ki<br /><em>hayatımdasın.</em></h1>
+          <p>Sana kocaman bir buket gönderemedim belki ama bu çiçeklerin her birini gülümse diye açtırdım. ♡</p>
           <button className="bloom-button" onClick={() => setReplay(v => v + 1)}>
-            <span className="button-sparkle">✧</span> Buketi yeniden aç <span className="button-arrow">↗</span>
+            <span className="button-sparkle">✿</span> Çiçekleri tekrar aç <span className="button-arrow">↗</span>
           </button>
-          <div className="tiny-note"><span>✦</span> Bir an dur ve bu küçük sürprizin tadını çıkar.</div>
+          <div className="tiny-note"><span>♡</span> Bu buketin her çiçeği sana…</div>
         </div>
         <div className="bouquet-stage">
           <div className="stage-glow" />
-          <div className="stage-label"><span className="stage-line" /> SENİN BUKETİN <span className="stage-line" /></div>
+          <div className="stage-label"><span className="stage-line" /> SENİN İÇİN <span className="stage-line" /></div>
           <BouquetArt replay={replay} />
-          <div className="stage-caption">Senin için, sevgiyle.</div>
+          <div className="stage-caption">Bir buket dolusu sevgi. ♡</div>
         </div>
       </section>
-      <footer className="footer"><span>SEVGİYLE HAZIRLANDI</span><span className="footer-heart">♡</span><span>GÜLÜMSEMEN İÇİN</span></footer>
+      <footer className="footer"><span>SEVGİYLE HAZIRLANDI</span><span className="footer-heart">♡</span><span>SADECE SANA</span></footer>
     </main>
   );
 }
