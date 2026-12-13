@@ -1,194 +1,189 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import gsap from "gsap";
 
 type FlowerSpec = { x: number; y: number; z: number; color: string; size: number; delay: number; petals: number };
 
 const flowers: FlowerSpec[] = [
-  { x: -1.18, y: 1.05, z: 0.12, color: "#c8324d", size: 0.94, delay: 0.1, petals: 10 },
-  { x: -0.56, y: 1.72, z: 0.28, color: "#ed7180", size: 0.82, delay: 0.42, petals: 9 },
-  { x: 0.24, y: 1.92, z: 0.05, color: "#b51f3b", size: 1.02, delay: 0.7, petals: 11 },
-  { x: 0.98, y: 1.38, z: 0.2, color: "#e7a0a5", size: 0.86, delay: 0.95, petals: 9 },
-  { x: 1.36, y: 0.82, z: -0.12, color: "#c83d56", size: 0.76, delay: 1.2, petals: 10 },
-  { x: -1.55, y: 0.35, z: -0.28, color: "#f4cbd0", size: 0.7, delay: 1.45, petals: 8 },
-  { x: 0.56, y: 0.92, z: 0.52, color: "#fff0e8", size: 0.68, delay: 1.7, petals: 8 },
-  { x: -0.12, y: 0.72, z: 0.62, color: "#e7a0a5", size: 0.66, delay: 1.9, petals: 9 },
-  { x: 1.68, y: 0.2, z: -0.35, color: "#fff2e9", size: 0.58, delay: 2.12, petals: 8 },
+  { x: -1.22, y: 1.05, z: 0.05, color: "#c8324d", size: 0.88, delay: 0.15, petals: 11 },
+  { x: -0.72, y: 1.72, z: 0.18, color: "#ed7180", size: 0.78, delay: 0.38, petals: 10 },
+  { x: 0.05, y: 2.02, z: 0.02, color: "#b51f3b", size: 0.96, delay: 0.62, petals: 12 },
+  { x: 0.86, y: 1.68, z: 0.12, color: "#e7a0a5", size: 0.82, delay: 0.86, petals: 10 },
+  { x: 1.28, y: 1.02, z: -0.08, color: "#c83d56", size: 0.76, delay: 1.1, petals: 11 },
+  { x: -1.48, y: 0.42, z: -0.16, color: "#f4cbd0", size: 0.68, delay: 1.34, petals: 9 },
+  { x: 0.48, y: 1.12, z: 0.38, color: "#fff0e8", size: 0.68, delay: 1.58, petals: 9 },
+  { x: -0.35, y: 0.92, z: 0.48, color: "#e7a0a5", size: 0.68, delay: 1.82, petals: 10 },
+  { x: 1.55, y: 0.38, z: -0.22, color: "#fff2e9", size: 0.6, delay: 2.06, petals: 9 },
 ];
 
-function Petal({ color, angle, scale, rose = false }: { color: string; angle: number; scale: number; rose?: boolean }) {
-  const mesh = useRef<THREE.Mesh>(null);
-  const tint = useMemo(() => new THREE.Color(color), [color]);
-  return (
-    <mesh ref={mesh} rotation={[rose ? -0.42 : -0.12, 0, angle]} position={[Math.cos(angle) * 0.16 * scale, rose ? 0.02 : 0.035, Math.sin(angle) * 0.16 * scale]} scale={[0.12 * scale, rose ? 0.22 * scale : 0.25 * scale, 0.075 * scale]}>
-      <sphereGeometry args={[1, 18, 14]} />
-      <meshStandardMaterial color={tint} roughness={0.43} side={THREE.DoubleSide} />
-    </mesh>
-  );
-}
-
-function Flower({ spec, index, bloom }: { spec: FlowerSpec; index: number; bloom: boolean }) {
-  const group = useRef<THREE.Group>(null);
+function Flower({ spec, index, run }: { spec: FlowerSpec; index: number; run: number }) {
+  const head = useRef<THREE.Group>(null);
   const petals = useRef<THREE.Group>(null);
-  const started = useRef(false);
-  useFrame((state) => {
-    if (!group.current || !petals.current) return;
-    const elapsed = state.clock.elapsedTime - spec.delay;
-    const target = bloom ? THREE.MathUtils.clamp(elapsed / 1.25, 0, 1) : 0;
-    const eased = 1 - Math.pow(1 - target, 3);
-    group.current.scale.setScalar(Math.max(0.001, eased) * spec.size);
-    petals.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.42 + index) * 0.035;
-    if (!started.current && target > 0.98) started.current = true;
+  const startedAt = useRef(0);
+  const previousRun = useRef(-1);
+
+  useFrame(({ clock }) => {
+    if (!head.current || !petals.current) return;
+    if (previousRun.current !== run) {
+      previousRun.current = run;
+      startedAt.current = clock.elapsedTime;
+      head.current.scale.setScalar(0.001);
+    }
+    const elapsed = clock.elapsedTime - startedAt.current - spec.delay;
+    const progress = THREE.MathUtils.clamp(elapsed / 1.35, 0, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    head.current.scale.setScalar(Math.max(0.001, eased) * spec.size);
+    head.current.position.y = -0.72 * (1 - eased);
+    petals.current.rotation.y = Math.sin(clock.elapsedTime * 0.35 + index) * 0.025;
   });
 
-  const petalColor = spec.color;
   return (
-    <group ref={group} position={[spec.x, spec.y, spec.z]} scale={0.001}>
-      <group ref={petals}>
-        {Array.from({ length: spec.petals }, (_, i) => (
-          <Petal key={i} color={petalColor} angle={(i / spec.petals) * Math.PI * 2} scale={1} rose={index % 3 !== 2} />
-        ))}
-        {index % 3 === 2 ? (
-          <mesh position={[0, 0.08, 0]} scale={[0.13, 0.075, 0.13]}>
-            <sphereGeometry args={[1, 20, 16]} />
-            <meshStandardMaterial color="#d6a33b" roughness={0.7} />
-          </mesh>
-        ) : (
-          <group>
-            {Array.from({ length: 5 }, (_, i) => (
-              <mesh key={i} position={[Math.cos(i * 1.256) * 0.075, 0.09 + (i % 2) * 0.025, Math.sin(i * 1.256) * 0.075]} scale={[0.095, 0.12, 0.065]} rotation={[0, i * 1.256, -0.25]}>
-                <sphereGeometry args={[1, 16, 12]} />
-                <meshStandardMaterial color={index % 2 ? "#f9e8d8" : "#f4c7ca"} roughness={0.5} />
+    <group position={[spec.x, spec.y, spec.z]}>
+      <group ref={head} position={[0, -0.72, 0]} scale={0.001}>
+        <group ref={petals}>
+          {Array.from({ length: spec.petals }, (_, i) => {
+            const angle = (i / spec.petals) * Math.PI * 2;
+            const rose = index % 3 !== 2;
+            return (
+              <mesh key={i}
+                position={[Math.cos(angle) * 0.16, 0.025, Math.sin(angle) * 0.16]}
+                rotation={[0, -angle, rose ? -0.22 : -0.08]}
+                scale={[rose ? 0.15 : 0.13, rose ? 0.23 : 0.25, 0.075]}>
+                <sphereGeometry args={[1, 24, 18]} />
+                <meshStandardMaterial color={spec.color} roughness={0.42} side={THREE.DoubleSide} />
               </mesh>
-            ))}
-          </group>
-        )}
+            );
+          })}
+          {index % 3 === 2 ? (
+            <mesh position={[0, 0.075, 0]} scale={[0.105, 0.075, 0.105]}>
+              <sphereGeometry args={[1, 24, 18]} />
+              <meshStandardMaterial color="#d9a83f" roughness={0.7} />
+            </mesh>
+          ) : (
+            <mesh position={[0, 0.08, 0]} scale={[0.105, 0.09, 0.105]}>
+              <sphereGeometry args={[1, 24, 18]} />
+              <meshStandardMaterial color={index % 2 ? "#f8e4d8" : "#eeb7bd"} roughness={0.48} />
+            </mesh>
+          )}
+        </group>
       </group>
     </group>
   );
 }
 
-function Leaf({ position, rotation, scale = 1 }: { position: [number, number, number]; rotation: [number, number, number]; scale?: number }) {
+function Stem({ x, y, z, index }: { x: number; y: number; z: number; index: number }) {
+  const start = new THREE.Vector3(x * 0.2, -1.82, z);
+  const end = new THREE.Vector3(x, y - 0.12, z);
+  const direction = new THREE.Vector3().subVectors(end, start);
+  const midpoint = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
   return (
-    <mesh position={position} rotation={rotation} scale={[0.13 * scale, 0.34 * scale, 0.045 * scale]}>
-      <sphereGeometry args={[1, 16, 12]} />
-      <meshStandardMaterial color="#47765b" roughness={0.7} />
-    </mesh>
-  );
-}
-
-function Bouquet({ bloom }: { bloom: boolean }) {
-  return (
-    <group position={[0, -0.22, 0]}>
-      {flowers.map((flower, i) => (
-        <group key={i}>
-          <mesh position={[flower.x * 0.38, -0.45 + flower.y * 0.34, flower.z]} rotation={[0, 0, -flower.x * 0.13]}>
-            <cylinderGeometry args={[0.018, 0.027, 2.0 + flower.y * 0.12, 8]} />
-            <meshStandardMaterial color="#547d5e" roughness={0.8} />
-          </mesh>
-          <Leaf position={[flower.x * 0.33 - 0.2, -0.48 + flower.y * 0.23, flower.z + 0.02]} rotation={[0.15, 0, -0.9]} scale={0.9} />
-          <Leaf position={[flower.x * 0.33 + 0.18, -0.72 + flower.y * 0.2, flower.z + 0.03]} rotation={[0.1, 0, 0.95]} scale={0.75} />
-          <Flower spec={flower} index={i} bloom={bloom} />
-        </group>
-      ))}
-      <mesh position={[0, -1.22, -0.02]} rotation={[0, 0, 0]}>
-        <cylinderGeometry args={[0.18, 0.83, 1.75, 48, 1, true]} />
-        <meshStandardMaterial color="#f4d9d9" roughness={0.62} side={THREE.DoubleSide} />
+    <group>
+      <mesh position={midpoint.toArray()} quaternion={new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize())}>
+        <cylinderGeometry args={[0.018, 0.026, direction.length(), 10]} />
+        <meshStandardMaterial color="#47765b" roughness={0.78} />
       </mesh>
-      <mesh position={[0, -2.08, 0]}>
-        <torusGeometry args={[0.79, 0.035, 12, 64]} />
-        <meshStandardMaterial color="#e9c1c3" roughness={0.5} />
+      <mesh position={[x * 0.42 - 0.12, -0.9 + index * 0.025, z + 0.04]} rotation={[0.15, 0, -0.9]} scale={[0.12, 0.31, 0.04]}>
+        <sphereGeometry args={[1, 18, 14]} />
+        <meshStandardMaterial color="#47765b" roughness={0.72} />
       </mesh>
-      <mesh position={[0, -1.35, 0.73]} rotation={[0, 0, -0.16]} scale={[0.52, 0.16, 0.07]}>
-        <sphereGeometry args={[1, 24, 16]} />
-        <meshStandardMaterial color="#b62c49" roughness={0.32} metalness={0.04} />
-      </mesh>
-      <mesh position={[0, -1.37, 0.83]} scale={[0.16, 0.16, 0.12]}>
-        <sphereGeometry args={[1, 24, 16]} />
-        <meshStandardMaterial color="#d74c64" roughness={0.32} />
-      </mesh>
-      <mesh position={[-0.27, -1.65, 0.72]} rotation={[0, 0, 0.38]} scale={[0.19, 0.43, 0.055]}>
-        <sphereGeometry args={[1, 20, 16]} />
-        <meshStandardMaterial color="#c13a55" roughness={0.34} />
-      </mesh>
-      <mesh position={[0.27, -1.65, 0.72]} rotation={[0, 0, -0.38]} scale={[0.19, 0.43, 0.055]}>
-        <sphereGeometry args={[1, 20, 16]} />
-        <meshStandardMaterial color="#c13a55" roughness={0.34} />
+      <mesh position={[x * 0.55 + 0.12, -1.12 + index * 0.018, z + 0.05]} rotation={[0.1, 0, 0.95]} scale={[0.11, 0.27, 0.035]}>
+        <sphereGeometry args={[1, 18, 14]} />
+        <meshStandardMaterial color="#3f6d53" roughness={0.72} />
       </mesh>
     </group>
   );
 }
 
-function Scene({ bloom }: { bloom: boolean }) {
+function Bouquet({ run }: { run: number }) {
+  return (
+    <group>
+      {flowers.map((flower, i) => <Stem key={i} x={flower.x} y={flower.y} z={flower.z} index={i} />)}
+      {flowers.map((flower, i) => <Flower key={i} spec={flower} index={i} run={run} />)}
+
+      <mesh position={[0, -1.22, -0.02]}>
+        <cylinderGeometry args={[0.86, 0.22, 1.72, 48, 1, true]} />
+        <meshStandardMaterial color="#f4d9d9" roughness={0.68} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, -2.08, 0]}>
+        <torusGeometry args={[0.22, 0.025, 12, 48]} />
+        <meshStandardMaterial color="#e9c1c3" roughness={0.55} />
+      </mesh>
+      <mesh position={[0, -1.38, 0.76]} rotation={[0, 0, -0.12]} scale={[0.52, 0.15, 0.07]}>
+        <sphereGeometry args={[1, 28, 18]} />
+        <meshStandardMaterial color="#a92746" roughness={0.34} />
+      </mesh>
+      <mesh position={[0, -1.39, 0.84]} scale={[0.14, 0.14, 0.12]}>
+        <sphereGeometry args={[1, 24, 18]} />
+        <meshStandardMaterial color="#d74c64" roughness={0.34} />
+      </mesh>
+      <mesh position={[-0.27, -1.68, 0.75]} rotation={[0, 0, 0.36]} scale={[0.17, 0.4, 0.055]}>
+        <sphereGeometry args={[1, 22, 16]} />
+        <meshStandardMaterial color="#b93250" roughness={0.36} />
+      </mesh>
+      <mesh position={[0.27, -1.68, 0.75]} rotation={[0, 0, -0.36]} scale={[0.17, 0.4, 0.055]}>
+        <sphereGeometry args={[1, 22, 16]} />
+        <meshStandardMaterial color="#b93250" roughness={0.36} />
+      </mesh>
+    </group>
+  );
+}
+
+function Scene({ run }: { run: number }) {
   return (
     <>
-      <ambientLight intensity={1.7} />
-      <directionalLight position={[4, 6, 5]} intensity={2.4} color="#fff1e8" />
-      <pointLight position={[-4, 1, 3]} intensity={1.2} color="#f4a9b7" />
-      <Bouquet bloom={bloom} />
+      <ambientLight intensity={1.45} />
+      <directionalLight position={[4, 6, 5]} intensity={2.1} color="#fff1e8" />
+      <pointLight position={[-4, 1, 3]} intensity={1.0} color="#f4a9b7" />
+      <Bouquet run={run} />
     </>
   );
 }
 
 export default function App() {
-  const [bloom, setBloom] = useState(false);
+  const [run, setRun] = useState(1);
   const [showMessage, setShowMessage] = useState(false);
-  const titleRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (titleRef.current) gsap.fromTo(titleRef.current, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 1.2, ease: "power3.out", delay: 0.25 });
-  }, []);
 
   const startBloom = () => {
-    setBloom(false);
     setShowMessage(false);
-    window.setTimeout(() => setBloom(true), 80);
-    window.setTimeout(() => setShowMessage(true), 3600);
+    setRun((value) => value + 1);
   };
 
   return (
     <main className="page-shell">
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
-      <header className="topbar">
-        <a className="brand" href="#"><span className="brand-mark">✿</span> bloom<span className="brand-dot">.</span></a>
-        <span className="top-note">A LITTLE GIFT, MADE WITH LOVE</span>
-      </header>
       <section className="hero">
-        <div className="hero-copy" ref={titleRef}>
-          <span className="eyebrow"><span /> SOMETHING JUST FOR YOU</span>
-          <h1>Some things are<br /><em>better in bloom.</em></h1>
-          <p>A little bouquet, made of a thousand tiny details.<br className="desktop-break" /> Just for someone who makes the world softer.</p>
+        <div className="hero-copy">
+          <span className="eyebrow"><span /> SADECE SENİN İÇİN</span>
+          <h1>Güzellikler<br /><em>hep çiçek açsın.</em></h1>
+          <p>Bu küçük buket, yüzünde kocaman bir gülümseme olsun diye hazırlandı.</p>
           <button className="bloom-button" onClick={startBloom}>
-            <span className="button-sparkle">✧</span> {bloom ? "Let them bloom again" : "Open your flowers"} <span className="button-arrow">↗</span>
+            <span className="button-sparkle">✧</span> Buketi yeniden aç <span className="button-arrow">↗</span>
           </button>
-          <div className="tiny-note"><span>✦</span> Turn your sound on and take a little moment.</div>
+          <div className="tiny-note"><span>✦</span> Bir an dur ve bu küçük sürprizin tadını çıkar.</div>
         </div>
         <div className="bouquet-stage">
           <div className="stage-glow" />
-          <div className="stage-label"><span className="stage-line" /> YOUR BOUQUET <span className="stage-line" /></div>
+          <div className="stage-label"><span className="stage-line" /> SENİN BUKETİN <span className="stage-line" /></div>
           <Canvas camera={{ position: [0, 0.05, 8.4], fov: 34 }} dpr={[1, 1.8]} gl={{ alpha: true, antialias: true }}>
-            <Suspense fallback={null}>
-              <Scene bloom={bloom} />
-            </Suspense>
+            <Scene run={run} />
           </Canvas>
-          <div className="stage-caption">Nine flowers. One little reminder.</div>
+          <div className="stage-caption">Dokuz çiçek, tek bir güzel hatıra.</div>
         </div>
       </section>
       <footer className="footer">
-        <span>GROWN WITH A LITTLE MAGIC</span>
+        <span>SEVGİYLE HAZIRLANDI</span>
         <span className="footer-heart">♡</span>
-        <span>MADE TO MAKE YOU SMILE</span>
+        <span>GÜLÜMSEMEN İÇİN</span>
       </footer>
       {showMessage && <div className="message-overlay" onClick={() => setShowMessage(false)}>
-        <div className="message-card">
+        <div className="message-card" onClick={(event) => event.stopPropagation()}>
           <span className="message-flower">✿</span>
-          <span className="message-kicker">A LITTLE NOTE</span>
-          <h2>For someone<br /><em>one of a kind.</em></h2>
-          <p>Like flowers, the loveliest things make the world brighter just by being here.</p>
-          <span className="message-sign">With love, always ♡</span>
-          <button onClick={() => setShowMessage(false)} aria-label="Close message">×</button>
+          <span className="message-kicker">KÜÇÜK BİR NOT</span>
+          <h2>İyi ki<br /><em>varsın.</em></h2>
+          <p>Senin olduğun her yer biraz daha güzel, her gün biraz daha özel.</p>
+          <span className="message-sign">Sevgiyle ♡</span>
+          <button onClick={() => setShowMessage(false)} aria-label="Notu kapat">×</button>
         </div>
       </div>}
     </main>
